@@ -1,3 +1,4 @@
+
 # AegisPay API Reference
 
 **Base URL:** `http://localhost:8080/api/v1`  
@@ -52,7 +53,28 @@
 
 ---
 
+## 3. Orders (`/orders`)
+
+| Method | Endpoint | Auth | Status | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/orders` | JWT or `X-API-Key` | `201` | Create a new payment order (`amount` in paise) |
+| `GET` | `/orders/{orderId}` | JWT or `X-API-Key` | `200` | Fetch a single order owned by the merchant |
+| `GET` | `/orders?page=0&size=20` | JWT or `X-API-Key` | `200` | Paginated list of merchant orders (newest first) |
+
+### Example: `POST /orders`
+```json
+{
+  "amount": 49900,
+  "currency": "INR",
+  "receipt": "rcpt_order_1001",
+  "notes": "Pro Plan monthly subscription"
+}
+```
+
+---
+
 ## Standard Error Format
+
 All 4xx/5xx responses follow a consistent structure:
 
 ```json
