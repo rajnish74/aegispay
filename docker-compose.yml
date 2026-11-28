@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aegispay-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aegispay_db
+      POSTGRES_USER: aegispay_user
+      POSTGRES_PASSWORD: aegispay_password
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
