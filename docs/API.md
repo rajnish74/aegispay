@@ -1,11 +1,69 @@
 # AegisPay API Reference
 
-Base URL: `http://localhost:8080/api/v1`
+**Base URL:** `http://localhost:8080/api/v1`  
+**Swagger UI:** `http://localhost:8080/swagger-ui/index.html`
 
-## Authentication (`/auth`)
+## Authentication Schemes
 
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/auth/register` | Public | Register a new merchant account (`MERCHANT` role) |
-| `POST` | `/auth/login` | Public | Authenticate user and receive JWT token |
-| `GET` | `/auth/me` | Bearer JWT | Get current authenticated user profile |
+| Scheme | Header | Usage |
+| :--- | :--- | :--- |
+| **Bearer JWT** | `Authorization: Bearer <access_token>` | Merchant Dashboard & Admin endpoints |
+| **API Key** | `X-API-Key: sk_test_<key>` | Server-to-server merchant API calls |
+
+---
+
+## 1. Authentication (`/auth`)
+
+| Method | Endpoint | Auth | Status | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/auth/register` | Public | `201` | Register a new merchant user (`MERCHANT` role) |
+| `POST` | `/auth/login` | Public | `200` | Authenticate and receive a JWT access token |
+| `GET` | `/auth/me` | Bearer JWT | `200` | Fetch current authenticated user profile |
+
+### Example: `POST /auth/register`
+```json
+{
+  "fullName": "Rajnish Kumar",
+  "email": "rajnish@example.com",
+  "password": "StrongPassword123",
+  "phone": "+919876543210"
+}
+```
+
+---
+
+## 2. Merchant Onboarding & Keys (`/merchants`)
+
+| Method | Endpoint | Auth | Status | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/merchants/onboard` | Bearer JWT | `201` | Create merchant profile (`PENDING` KYC) & generate keys (`secretKeyOnce` shown once) |
+| `GET` | `/merchants/me` | JWT or `X-API-Key` | `200` | Fetch business profile, KYC status, and public API key |
+| `POST` | `/merchants/me/rotate-keys` | Bearer JWT | `200` | Generate new key pair and invalidate old secret key hash |
+
+### Example: `POST /merchants/onboard`
+```json
+{
+  "businessName": "Aegis Demo Store",
+  "businessType": "PRIVATE_LIMITED",
+  "panNumber": "ABCDE1234F",
+  "gstin": "29ABCDE1234F1Z5"
+}
+```
+
+---
+
+## Standard Error Format
+All 4xx/5xx responses follow a consistent structure:
+
+```json
+{
+  "timestamp": "2026-11-28T18:00:00Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Validation failed",
+  "path": "/api/v1/auth/register",
+  "fieldErrors": {
+    "email": "Invalid email format"
+  }
+}
+```
