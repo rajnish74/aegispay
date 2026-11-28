@@ -1,0 +1,17 @@
+# macOS & IDE
+.DS_Store
+.idea/
+*.iml
+
+# Java / Maven
+target/
+*.log
+
+# Node / Frontend
+node_modules/
+dist/
+
+# Python / ML
+__pycache__/
+venv/
+.env
