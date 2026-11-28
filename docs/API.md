@@ -22,6 +22,7 @@
 | `GET` | `/auth/me` | Bearer JWT | `200` | Fetch current authenticated user profile |
 
 ### Example: `POST /auth/register`
+
 ```json
 {
   "fullName": "Rajnish Kumar",
@@ -42,6 +43,7 @@
 | `POST` | `/merchants/me/rotate-keys` | Bearer JWT | `200` | Generate new key pair and invalidate old secret key hash |
 
 ### Example: `POST /merchants/onboard`
+
 ```json
 {
   "businessName": "Aegis Demo Store",
@@ -62,12 +64,38 @@
 | `GET` | `/orders?page=0&size=20` | JWT or `X-API-Key` | `200` | Paginated list of merchant orders (newest first) |
 
 ### Example: `POST /orders`
+
 ```json
 {
   "amount": 49900,
   "currency": "INR",
   "receipt": "rcpt_order_1001",
   "notes": "Pro Plan monthly subscription"
+}
+```
+
+---
+
+## 4. Payments (`/payments`)
+
+| Method | Endpoint | Auth | Status | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/payments` | JWT or `X-API-Key` | `201` | Initiate payment (requires `Idempotency-Key` header) |
+| `GET` | `/payments/{paymentId}` | JWT or `X-API-Key` | `200` | Fetch a single payment owned by the merchant |
+| `GET` | `/payments?page=0&size=20` | JWT or `X-API-Key` | `200` | Paginated list of merchant payments (newest first) |
+
+### Example: `POST /payments`
+
+**Header:**
+`Idempotency-Key: idem_pay_1001`
+
+**Request Body:**
+
+```json
+{
+  "orderId": "your-order-uuid",
+  "method": "UPI",
+  "simulateFailure": false
 }
 ```
 
