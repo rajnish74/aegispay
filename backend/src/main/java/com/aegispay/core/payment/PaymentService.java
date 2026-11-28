@@ -7,6 +7,8 @@ import com.aegispay.core.order.OrderRepository;
 import com.aegispay.core.order.OrderStatus;
 import com.aegispay.core.payment.dto.InitiatePaymentRequest;
 import com.aegispay.core.payment.dto.PaymentResponse;
+import com.aegispay.core.payment.processor.PaymentProcessResult;
+import com.aegispay.core.payment.processor.PaymentProcessor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,6 +30,7 @@ public class PaymentService {
     private final OrderRepository orderRepository;
     private final MerchantRepository merchantRepository;
     private final PaymentMapper paymentMapper;
+    private final List<PaymentProcessor> paymentProcessors;
 
     @Transactional
     public PaymentResponse initiatePayment(UUID userId, String idempotencyKey, InitiatePaymentRequest request) {
@@ -43,8 +47,7 @@ public class PaymentService {
             return paymentMapper.toResponse(existing.get());
         }
 
-        // 2. Fetch and validate order ownership & state
-        Order order = orderRepository.findByIdAndMerchantId(request.orderId(), merchant.getId())
+        Order order = orderRepository.findByIdAndMerchantIdForUpdate(request.orderId(), merchant.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
 
         if (order.getStatus() == OrderStatus.PAID) {
@@ -65,15 +68,22 @@ public class PaymentService {
                 .idempotencyKey(cleanKey)
                 .build();
 
-        // 4. Simulated Bank/NPCI Processing (State Machine Transition)
-        if (request.simulateFailure()) {
-            payment.setStatus(PaymentStatus.FAILED);
-            payment.setFailureReason("BANK_DECLINED: Insufficient funds or authentication failed");
-            order.setStatus(OrderStatus.ATTEMPTED);
-        } else {
+        // 4. Route to the right PaymentProcessor (Strategy Pattern)
+        PaymentProcessor processor = paymentProcessors.stream()
+                .filter(p -> p.supportedMethod() == request.method())
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported payment method"));
+
+        PaymentProcessResult result = processor.process(payment, request);
+
+        if (result.success()) {
             payment.setStatus(PaymentStatus.CAPTURED);
-            payment.setProviderReference("pay_sim_" + UUID.randomUUID().toString().substring(0, 12));
+            payment.setProviderReference(result.providerReference());
             order.setStatus(OrderStatus.PAID);
+        } else {
+            payment.setStatus(PaymentStatus.FAILED);
+            payment.setFailureReason(result.failureReason());
+            order.setStatus(OrderStatus.ATTEMPTED);
         }
 
         orderRepository.save(order);
