@@ -3,6 +3,7 @@ package com.aegispay.core.payment.processor;
 import com.aegispay.core.payment.Payment;
 import com.aegispay.core.payment.PaymentMethod;
 import com.aegispay.core.payment.dto.InitiatePaymentRequest;
+import com.aegispay.core.payment.dto.PaymentDetails;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -19,9 +20,8 @@ public class UpiProcessor implements PaymentProcessor {
 
     @Override
     public PaymentProcessResult process(Payment payment, InitiatePaymentRequest request) {
-        String vpa = request.details() != null ? request.details().get("vpa") : null;
-        if (vpa == null || !vpa.matches("^[a-zA-Z0-9._-]+@[a-zA-Z]+$")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valid UPI VPA is required (e.g. user@okhdfcbank)");
+        if (!(request.details() instanceof PaymentDetails.UpiDetails)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "UPI payment requires UPI details");
         }
 
         if (request.simulateFailure()) {

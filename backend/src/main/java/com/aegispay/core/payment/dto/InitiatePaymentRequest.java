@@ -1,9 +1,9 @@
 package com.aegispay.core.payment.dto;
 
 import com.aegispay.core.payment.PaymentMethod;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
-import java.util.Map;
 import java.util.UUID;
 
 public record InitiatePaymentRequest(
@@ -13,7 +13,9 @@ public record InitiatePaymentRequest(
         @NotNull(message = "Payment method is required")
         PaymentMethod method,
 
-        Map<String, String> details,
+        @NotNull(message = "Payment details are required")
+        @Valid
+        PaymentDetails details,
 
         boolean simulateFailure
 ) {}
