@@ -1,5 +1,6 @@
 package com.aegispay.core.payment;
 
+import com.aegispay.core.ledger.LedgerService;
 import com.aegispay.core.merchant.Merchant;
 import com.aegispay.core.merchant.MerchantRepository;
 import com.aegispay.core.order.Order;
@@ -31,6 +32,7 @@ public class PaymentService {
     private final MerchantRepository merchantRepository;
     private final PaymentMapper paymentMapper;
     private final List<PaymentProcessor> paymentProcessors;
+    private final LedgerService ledgerService;
 
     @Transactional
     public PaymentResponse initiatePayment(UUID userId, String idempotencyKey, InitiatePaymentRequest request) {
@@ -88,6 +90,11 @@ public class PaymentService {
 
         orderRepository.save(order);
         Payment saved = paymentRepository.save(payment);
+
+        if (saved.getStatus() == PaymentStatus.CAPTURED) {
+            ledgerService.recordPaymentCapture(saved);
+        }
+
         return paymentMapper.toResponse(saved);
     }
 

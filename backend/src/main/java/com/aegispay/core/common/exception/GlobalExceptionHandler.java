@@ -69,4 +69,20 @@ public class GlobalExceptionHandler {
         );
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
     }
+
+    @ExceptionHandler(AegisPayException.class)
+    public ResponseEntity<ErrorResponse> handleAegisPayException(
+            AegisPayException ex,
+            HttpServletRequest request
+    ) {
+        ErrorResponse body = new ErrorResponse(
+                Instant.now(),
+                ex.getStatus().value(),
+                ex.getErrorCode(),
+                ex.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+        return ResponseEntity.status(ex.getStatus()).body(body);
+    }
 }
