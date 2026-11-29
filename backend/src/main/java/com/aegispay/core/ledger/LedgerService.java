@@ -72,6 +72,36 @@ public class LedgerService {
         ledgerEntryRepository.saveAll(List.of(gatewayDebit, merchantCredit, feeCredit));
     }
 
+    @Transactional
+    public void recordRefund(com.aegispay.core.refund.Refund refund) {
+        UUID txGroupId = UUID.randomUUID();
+        long refundAmount = refund.getAmount();
+
+        LedgerEntry merchantDebit = LedgerEntry.builder()
+                .transactionGroupId(txGroupId)
+                .merchant(refund.getMerchant())
+                .payment(refund.getPayment())
+                .accountType(LedgerAccountType.MERCHANT_PAYABLE)
+                .entryType(LedgerEntryType.DEBIT)
+                .amount(refundAmount)
+                .currency(refund.getCurrency())
+                .description("Refund debited from merchant payable: " + refund.getProviderReference())
+                .build();
+
+        LedgerEntry gatewayCredit = LedgerEntry.builder()
+                .transactionGroupId(txGroupId)
+                .merchant(refund.getMerchant())
+                .payment(refund.getPayment())
+                .accountType(LedgerAccountType.GATEWAY_RECEIVABLE)
+                .entryType(LedgerEntryType.CREDIT)
+                .amount(refundAmount)
+                .currency(refund.getCurrency())
+                .description("Refund credited back to customer via gateway: " + refund.getProviderReference())
+                .build();
+
+        ledgerEntryRepository.saveAll(List.of(merchantDebit, gatewayCredit));
+    }
+
     @Transactional(readOnly = true)
     public MerchantBalanceResponse getMerchantBalance(UUID userId) {
         Merchant merchant = getMerchantOrThrow(userId);

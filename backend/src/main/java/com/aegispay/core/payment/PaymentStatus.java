@@ -5,5 +5,6 @@ public enum PaymentStatus {
     AUTHORIZED,
     CAPTURED,
     FAILED,
+    PARTIALLY_REFUNDED,
     REFUNDED
 }
